@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <title>BlackHouse OS | Software para Servicio Técnico de Celulares</title>
+    <meta name="description" content="BlackHouse OS es el sistema definitivo para talleres de reparación de celulares y computadoras. Gestiona órdenes, clientes, inventario y facturación en un solo lugar.">
+    <meta name="keywords" content="reparación de celulares, software servicio técnico, gestionar taller de celulares, sistema para taller, rastrear reparación">
+    
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "BlackHouse OS",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Windows, macOS",
+      "description": "Sistema avanzado para la gestión de talleres de servicio técnico y reparación de dispositivos móviles.",
+      "offers": {
+        "@type": "Offer",
+        "price": "50.00",
+        "priceCurrency": "PEN"
+      }
+    }
+    </script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <style>
+        :root {
+            --bh-purple: #7c3aed;
+            --bh-bg-dark: #050505;
+            --text-main: #e0e0e0;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bh-bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            padding: 0;
+            text-align: center;
+        }
+        header {
+            padding: 50px 20px;
+            background: radial-gradient(circle at top right, #1a0b2e 0%, #000000 100%);
+            border-bottom: 1px solid rgba(124, 58, 237, 0.3);
+        }
+        h1 { font-size: 3rem; margin-bottom: 10px; }
+        h1 span { color: var(--bh-purple); }
+        .subtitle { color: #9ca3af; font-size: 1.2rem; max-width: 600px; margin: 0 auto 30px auto; line-height: 1.5; }
+        
+        /* Caja de Tracking para Clientes */
+        .tracking-box {
+            background: rgba(20, 20, 20, 0.8);
+            border: 1px solid rgba(124, 58, 237, 0.5);
+            border-radius: 16px;
+            padding: 40px;
+            max-width: 500px;
+            margin: -40px auto 50px auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            position: relative;
+        }
+        .bh-input {
+            width: 100%; padding: 15px; border-radius: 8px; border: 1px solid #333;
+            background: #111; color: white; font-size: 16px; margin-bottom: 15px;
+            box-sizing: border-box; outline: none;
+        }
+        .bh-input:focus { border-color: var(--bh-purple); }
+        .bh-btn {
+            background: linear-gradient(135deg, var(--bh-purple) 0%, #5b21b6 100%);
+            color: white; border: none; padding: 15px; width: 100%; border-radius: 8px;
+            font-size: 16px; font-weight: 600; cursor: pointer; transition: 0.3s;
+        }
+        .bh-btn:hover { box-shadow: 0 0 15px rgba(124, 58, 237, 0.4); }
+        
+        #resultado-estado { margin-top: 20px; text-align: left; display: none; padding: 15px; border-radius: 8px; background: rgba(124, 58, 237, 0.1); }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>BlackHouse<span>OS</span></h1>
+        <p class="subtitle">El sistema operativo definitivo para tu taller de servicio técnico. Gestiona, repara y factura como un profesional.</p>
+    </header>
+
+    <div class="tracking-box">
+        <h2 style="margin-top:0;">Rastrea tu Reparación</h2>
+        <p style="color:#aaa; font-size:14px; margin-bottom:20px;">Ingresa el número de orden que te entregaron en el taller.</p>
+        
+        <input type="text" id="track-id" class="bh-input" placeholder="Ej: 0098">
+        <button class="bh-btn" onclick="buscarOrden()">Ver Estado del Equipo</button>
+
+        <div id="resultado-estado"></div>
+    </div>
+
+    <script>
+        // Aquí conectamos con la misma base de datos de tu app
+        const supabaseUrl = 'https://flfhpffslhjcuvhxsnjz.supabase.co'; 
+        const supabaseKey = 'sb_publishable_nVJCp4k3KM_UCYRmc-jatA_lOEZT8-0'; // Usa tu key PÚBLICA
+        const supabase = window.supabase.createClient(supabaseUrl, supabaseKey);
+
+        async function buscarOrden() {
+            const idInput = document.getElementById('track-id').value.trim().replace('#', '');
+            const divResultado = document.getElementById('resultado-estado');
+            
+            if(!idInput) return alert("Por favor ingresa un número de orden");
+            
+            divResultado.style.display = 'block';
+            divResultado.innerHTML = "Buscando en el taller... ⏳";
+
+            // Consulta a Supabase
+            const { data, error } = await supabase
+                .from('ordenes')
+                .select('modelo, estado, saldo, fecha')
+                .eq('id', idInput)
+                .single();
+
+            if (error || !data) {
+                divResultado.innerHTML = `<span style="color:#ef4444;">No encontramos la orden #${idInput}. Verifica el número.</span>`;
+            } else {
+                divResultado.innerHTML = `
+                    <div style="font-size:12px; color:#aaa;">Orden #${idInput} - Ingresado el ${data.fecha ? data.fecha.substring(0,10) : ''}</div>
+                    <h3 style="margin: 10px 0; color:white;">📱 ${data.modelo}</h3>
+                    <div style="font-size:18px; margin-bottom:10px;">Estado: <b style="color:var(--bh-purple);">${data.estado}</b></div>
+                    <div style="font-weight:bold; color:#10b981;">Saldo pendiente: S/ ${data.saldo}</div>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
